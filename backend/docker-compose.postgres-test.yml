@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: klwin-postgres-test
+    environment:
+      POSTGRES_DB: klwin
+      POSTGRES_USER: klwin
+      POSTGRES_PASSWORD: klwin
+    ports:
+      - "54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klwin -d klwin"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - klwin_pg_test_data:/var/lib/postgresql/data
+
+volumes:
+  klwin_pg_test_data:
