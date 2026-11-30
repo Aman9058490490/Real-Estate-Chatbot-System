@@ -11,13 +11,13 @@ Dealer -> Web Form -> FastAPI backend -> Database <- MCP Server <- KLwin (LLM) <
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Backend + database (auth, property CRUD, migrations, seed, tests) | Done |
-| 2 | Dealer portal (React frontend) | Planned |
+| 2 | Dealer portal (React frontend) | Done |
 | 3 | Read-only MCP server | Planned |
 | 4 | KLwin chatbot service | Planned |
 | 5 | Chat UI | Planned |
 | 6 | Hardening, Docker, docs | Planned |
 
-This README covers **Phase 1**.
+This README covers **Phase 1 and Phase 2**.
 
 ## Phase 1: what is built
 
@@ -113,57 +113,96 @@ Open `http://127.0.0.1:8000/docs`.
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime |
 | `CORS_ORIGINS` | Allowed frontend origins |
 
-## Running the tests
+## Phase 2: Dealer portal
 
-On SQLite (default):
+The React/Vite dealer portal is in `frontend/`.
 
-```powershell
-py -3.12 -m pytest -q --tb=short
-```
-
-On PostgreSQL (requires Docker Desktop running):
+### Install frontend dependencies
 
 ```powershell
-./scripts/test_postgres.ps1
+cd "d:\Idea\Idea 2\frontend"
+npm install
 ```
 
-The script starts a temporary Postgres container, runs the Alembic migration, runs pytest, and removes the container afterwards. It may leave `DATABASE_URL` and `TEST_DATABASE_URL` set in your PowerShell session. Clear them before running SQLite tests:
+### Configure the frontend
 
 ```powershell
-Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
-Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+Copy-Item .env.example .env
 ```
 
-Tests do not depend on your local `.env`.
+Set `.env`:
 
-## Security notes
-
-- The JWT secret has no default and is validated at startup.
-- Responses never include `password_hash`.
-- Dealers can only modify their own listings (`403` otherwise); requests without a token return `401`.
-- `.env` and local database files are excluded via `.gitignore`.
-- The Docker test database credentials are for a throwaway local container only.
-
-## Project layout (key files)
-
+```text
+VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
+
+Do not commit `.env`. Vite environment variables are public in browser builds.
+
+### Run the portal
+
+Start FastAPI first:
+
+```powershell
+cd "d:\Idea\Idea 2\backend"
+py -3.12 -m uvicorn app.main:app --reload
+```
+
+Then start the frontend:
+
+```powershell
+cd "d:\Idea\Idea 2\frontend"
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+### Phase 2 features
+
+- Dealer register and login
+- JWT Bearer authentication with automatic expired-session logout
+- Protected dealer routes
+- My Listings loaded from `GET /properties/mine`
+- Add and edit property forms
+- Delete confirmation and available/sold/hold status updates
+- Loading, empty, error, success, and 403 feedback states
+- Zod validation matching backend property rules
+
+### Frontend testing and quality
+
+```powershell
+cd "d:\Idea\Idea 2\frontend"
+npm test
+npm run lint
+npm run build
+```
+
+The frontend test suite covers property validation, protected routes, API 401 handling, and edit form pre-fill.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_BASE_URL` | FastAPI base URL (for frontend dev) |
+
+## Project layout
+
+```text
 backend/
   app/
-    main.py              # app entry, router wiring
-    core/
-      config.py          # settings + SECRET_KEY validation
-      security.py        # JWT and password hashing
-      database.py        # engine and session
-    ...                  # models, schemas, routers (auth, properties)
-  alembic/               # migrations
+  alembic/
   scripts/
-    seed.py              # idempotent sample data
-    test_postgres.ps1    # Postgres verification script
-  tests/                 # pytest suite
-  .env.example
-  requirements.txt
+  tests/
+frontend/
+  src/
+    api/
+    components/
+    context/
+    pages/
+    routes/
+    tests/
+    utils/
 ```
 
 ## Next
 
-Phase 2 adds the dealer portal (React + Vite): register, login, My Listings, and add/edit property forms.
+Phase 3 adds the read-only MCP server for property search and privacy-controlled dealer contacts.
